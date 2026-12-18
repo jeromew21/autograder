@@ -51,7 +51,7 @@ func main() {
 ```
 
 # Example talking to endpoint
-```
+```go
 package main
 
 import (
