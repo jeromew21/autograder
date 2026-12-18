@@ -1,42 +1,55 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
 	"os"
 )
 
 func main() {
-	rubric, err := os.ReadFile("GRADING.md")
+	grading, err := os.ReadFile("GRADING.md")
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	jsonSchema, err := os.ReadFile("schema.json")
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	answerKey := `4.  104
-5. 33.27
-6. 22
-7. 34`
+	answerKey := `1) B
+2) \sqrt{274} or 16.553
+3) Yes by AAS or ASA
+4) 60
+5) 35.36 (units)
+6) Yes.
+7) 27 degrees
+8) NA
+9) B`
 
 	prompt := fmt.Sprintf(`You are grading a handwritten math test/homework page.
 %s
-
 Here is the answer key/rubric:
-%s
+%s`, grading, answerKey)
 
-Return strictly valid JSON with this structure:
-%s`, rubric, answerKey, jsonSchema)
+	fmt.Println("Prompt:")
+	fmt.Println(prompt)
 
-	// lite?
-	result, err := gradeMathPage("./scans/foo.jpg", prompt, "gemini-3.5-flash-lite")
+	foo := "./scans/foo2.jpg"
+	rawJSON, err := gradeMathPage(foo, prompt, "gemini-3.6-flash")
 	if err != nil {
 		log.Fatal(err)
 	}
 
+	// Save annotated image
+	annotatedPath := "./scans/foo2_annotated.jpg"
+	err = saveAnnotatedImage(foo, annotatedPath, parseGradingResult(rawJSON))
+
+	var result GradingResult
+	if err := json.Unmarshal([]byte(rawJSON), &result); err != nil {
+		log.Fatal(err)
+	}
+
+	pretty, err := json.MarshalIndent(result, "", "  ")
+	if err != nil {
+		log.Fatal(err)
+	}
 	fmt.Println("Grading Result:")
-	fmt.Println(result)
+	fmt.Println(string(pretty))
 }
